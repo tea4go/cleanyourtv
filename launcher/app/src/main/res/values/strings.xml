@@ -159,4 +159,5 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+    <string name="app_version" translatable="false">v%1$s (%2$d) · %3$s</string>
 </resources>
