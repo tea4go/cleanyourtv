@@ -204,41 +204,19 @@
                 <!-- The header texts use gravity left, not start: the launcher lays out left to right
                      (no supportsRtl), and with start a right-to-left script such as Arabic would move to the
                      right edge of these full-width lines instead of staying under the clock. -->
-                <LinearLayout
+                <TextView
+                    android:id="@+id/greeting"
+                    android:gravity="left"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:layout_marginStart="4dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:id="@+id/greeting"
-                        android:gravity="left"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="#8CFFFFFF"
-                        android:textSize="12sp"
-                        android:fontFamily="@string/font_medium"
-                        android:letterSpacing="0.22"
-                        android:textAllCaps="true" />
-
-                    <TextView
-                        android:id="@+id/versionInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:singleLine="true"
-                        android:textColor="#80FFFFFF"
-                        android:textSize="11sp"
-                        android:fontFamily="@string/font_regular"
-                        android:letterSpacing="0.04"
-                        android:focusable="false"
-                        android:clickable="false"
-                        android:importantForAccessibility="no" />
-                </LinearLayout>
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="12sp"
+                    android:fontFamily="@string/font_medium"
+                    android:letterSpacing="0.22"
+                    android:textAllCaps="true" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -343,6 +321,22 @@
                 </LinearLayout>
 
             </LinearLayout>
+
+            <!-- Version and build time, flush with the right edge of the header (same edge as topButtons). -->
+            <TextView
+                android:id="@+id/versionInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:singleLine="true"
+                android:textColor="#80FFFFFF"
+                android:textSize="11sp"
+                android:fontFamily="@string/font_regular"
+                android:letterSpacing="0.04"
+                android:focusable="false"
+                android:clickable="false"
+                android:importantForAccessibility="no" />
 
             <!-- Shown only when show_stats is on. Outside leftBlock, so the top buttons stay level with the clock
                  row; gone, it takes no space. -->
