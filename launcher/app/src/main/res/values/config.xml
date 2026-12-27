@@ -403,6 +403,15 @@
          Live TV window does not keep the screen on (CVTE): there the system screensaver would start in the
          middle of a programme. Can also be set with "home_idle_clock_minutes": 10 in a theme's config.json. -->
     <integer name="home_idle_clock_minutes">0</integer>
+    <!-- Minutes Home may sit untouched before it opens a screensaver of the TV's own, by sending
+         home_idle_screensaver_action (with home_idle_screensaver_category when set). Like the clock above it
+         starts only from Home, never over Live TV or an app. 0 or an empty action is off (default). The Redmi
+         touch screen speaker (X08C) family-album lock screen is action com.xiaomi.mico.screensaver.lock with
+         category com.xiaomi.mico.category.LOCKSCREEN (see examples/redmi-x08c). Can also be set in a theme's
+         config.json. -->
+    <integer name="home_idle_screensaver_minutes">0</integer>
+    <string name="home_idle_screensaver_action" translatable="false"></string>
+    <string name="home_idle_screensaver_category" translatable="false"></string>
     <!-- The clock screensaver (Home idle clock and the system screensaver) over Home's wallpaper instead of black with
          a coloured glow. The clock still moves every minute. Can also be set with "clock_wallpaper" in a theme. -->
     <bool name="clock_wallpaper">false</bool>

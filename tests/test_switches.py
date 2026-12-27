@@ -38,6 +38,8 @@ SCREENSHOT_WANTED = {
     "wifi_status_color",
     # Screenshot pending: the bottom swipe returns to Home, which looks like any Home screenshot.
     "mico_gesture_home",
+    # Screenshot pending: the album lock screen shows the owner's family photos, which cannot go in the repo.
+    "home_idle_screensaver_minutes", "home_idle_screensaver_action", "home_idle_screensaver_category",
 }
 
 
