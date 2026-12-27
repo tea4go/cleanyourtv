@@ -170,6 +170,12 @@
          global_keys.xml, no vendor input picker). Off by default: a TV with its own input picker would otherwise
          get a chooser on every press. Also "handle_view_inputs": true in a theme's config.json. -->
     <bool name="handle_view_inputs">false</bool>
+    <!-- The Redmi touch screen speaker (X08C) has no remote and no navigation bar: MiSystemUI's bottom-edge swipe
+         up sends the protected broadcast com.xiaomi.lx04.SYSTEM_UI_OPERATION with KEY_OPERATION=home, which the
+         stock MicoLauncher used to answer. true: Home answers it and comes back to the front, so the gesture
+         returns to this launcher while MicoLauncher stays disabled (its process must be alive). Off by default;
+         a theme can set "mico_gesture_home": true. See MicoGesture. -->
+    <bool name="mico_gesture_home">false</bool>
     <!-- Remote buttons that open an app, as "keycode:package" or "KEYCODE_NAME:package" (INPUT_KEY_SERVICE=1 or
          HOME_KEY_SERVICE=1; both read this one list, and a theme's config.json can set it too). On Google TV the
          YouTube button sends 190 (KEYCODE_BUTTON_3) to the stock launcher, so it does nothing once launcherx
