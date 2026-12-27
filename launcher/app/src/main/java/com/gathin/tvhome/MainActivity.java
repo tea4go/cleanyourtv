@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
@@ -355,6 +356,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             updateClockVisibility();
         }
     };
+    /** mico_gesture_home: the bottom-edge swipe up on the Redmi touch screen speaker; null unless the switch is on. */
+    private BroadcastReceiver micoGestureReceiver;
+
+    /**
+     * mico_gesture_home: MiSystemUI sends a protected broadcast on the Redmi touch screen speaker's bottom-edge
+     * swipe up (the stock MicoLauncher used to answer it). Bring Home back to the front instead. Registered for
+     * the activity's whole life, also while another app is in front, which is when the gesture is needed.
+     * The flag overload is API 33+, and the broadcast comes from another app (MiSystemUI), hence exported.
+     */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private void registerMicoGestureReceiver() {
+        micoGestureReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (MicoGesture.isHome(intent.getAction(), intent.getStringExtra(MicoGesture.EXTRA_OPERATION))) {
+                    openHome();
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(MicoGesture.ACTION);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(micoGestureReceiver, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(micoGestureReceiver, filter);
+        }
+    }
+
+    /** Brings Home to the front from another app; singleTask delivers CATEGORY_HOME to onNewIntent when already up. */
+    private void openHome() {
+        startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(getPackageName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+    }
+
     private final Runnable minuteTick = new Runnable() {
         @Override
         public void run() {
@@ -382,6 +416,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cfg.restoreKeyServices) ServiceRepair.restore(this);
         settingsRevision = settingsRevision();
         applyViewInputsHandler(cfg.handleViewInputs);
+        if (cfg.micoGestureHome) registerMicoGestureReceiver();
         settingsKeycodes = cfg.settingsKeycodes;
         settingsKeyPanel = cfg.settingsKeyPanel;
         COLUMNS = cfg.columns;
@@ -1182,6 +1217,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onDestroy() {
         super.onDestroy();
         unregisterReceiver(packageReceiver);
+        if (micoGestureReceiver != null) unregisterReceiver(micoGestureReceiver);
         wallpaperPlayer.close();
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
