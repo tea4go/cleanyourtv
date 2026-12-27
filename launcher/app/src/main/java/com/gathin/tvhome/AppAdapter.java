@@ -14,9 +14,12 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
@@ -50,6 +53,9 @@ import java.util.Set;
  */
 public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
+    private static final String AMAZON_STORE = "com.amazon.venezia";
+    private static final String AMAZON_STORE_ACTION = "com.amazon.venezia.ade.FIND_LAUNCH";
+
     interface TileListener {
         void onTileFocused(int position, View card);
 
@@ -61,6 +67,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         /** Hold OK on a tile: the activity shows the tile menu (move, remove from Home, app info). */
         void onTileLongPress(int position, View card);
         void onLibraryUp();
+        /** A tile whose launch_actions entry is "input:<id>": switch to that TV input instead of opening an app. */
+        void onOpenInput(String inputId);
     }
 
     static final class Entry {
@@ -218,6 +226,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Map<String, String> appLabels, appBanners;
     /** Every app tile is its icon on a card tinted from that icon, never its banner (config.xml, uniform_tiles). */
     private final boolean uniformTiles;
+    /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
+    private final Set<String> iconTiles;
     private final List<Entry> items = new ArrayList<>();
 
     AppAdapter(Context ctx, TileListener listener, int dockSize, Config cfg) {
@@ -231,8 +241,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.animations = cfg.animations;
         this.advancedEffects = cfg.animations && cfg.advancedEffects;
         this.showHomeSettings = cfg.showHomeSettingsShortcut;
-        // A top-bar library button is the library's entry, so the pill after the last row would be a second one.
-        this.showLibrary = cfg.appLibrary && !cfg.libraryButton;
+        this.showLibrary = LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
         this.reducedMotion = cfg.reducedMotion;
         this.focusOvershoot = cfg.focusOvershoot;
         this.rowsBelowDock = cfg.rowsBelowDock;
@@ -242,6 +251,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.restNameAlpha = cfg.alwaysShowNames ? 0.75f : 0f;
         this.cinematic = cfg.cinematicHome;
         this.launchActions = cfg.launchActions;
+        this.iconTiles = new HashSet<>(Arrays.asList(ctx.getResources().getStringArray(R.array.icon_tiles)));
         this.tileMenu = cfg.tileMenu;
         this.appLabels = cfg.appLabels;
         this.appBanners = cfg.appBanners;
@@ -260,6 +270,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         // The LEANBACK query is shared with the module-card check (MainActivity); copy it before adding
         // library apps so the caller's list stays as it was.
         List<ResolveInfo> found = new ArrayList<>(leanback);
+        ResolveInfo store = pm.resolveActivity(new Intent(AMAZON_STORE_ACTION).setPackage(AMAZON_STORE), 0);
+        if (store != null) found.add(store);
         Set<String> tvPackages = new HashSet<>();
         for (ResolveInfo ri : found) if (ri.activityInfo != null) tvPackages.add(ri.activityInfo.packageName);
         leanbackPackages = tvPackages;
@@ -299,7 +311,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // uniform_tiles draws the icon, so an app's banner is never loaded. A module card keeps its banner.
             if (!(uniformTiles && card == null)) {
                 banner = bundledBanner(appBanners.get(pkg));
-                if (banner == null) banner = loadBanner(ctx, pm, ri);
+                if (banner == null) banner = iconTiles.contains(pkg) ? iconBanner(ri.loadIcon(pm)) : fitted(loadBanner(ctx, pm, ri));
             }
             // The icon is only drawn (and sampled for the glow) when there is no banner, so a tile with a
             // banner skips loading and decoding it.
@@ -311,6 +323,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 entry.bannerName = bannerNames.contains(pkg);
                 fresh.add(entry);
             }
+        }
+        if (hugeArt) {
+            hugeArt = false;
+            freeHugeArt();
         }
         Collections.sort(fresh, (a, b) -> {
             // The owner's own order first; tiles it does not know (new installs) follow by the rule below.
@@ -344,6 +360,79 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         items.clear();
         items.addAll(fresh);
         notifyDataSetChanged();
+    }
+
+    /** A picture of several MB was replaced by a small one (fitted), and its own pixels are garbage now. */
+    private boolean hugeArt;
+
+    /**
+     * Those pixels are native memory, which the few small objects Home makes never lead the collector to: at boot
+     * 33 MB of them stayed, and went to swap. One collection, in the background and once Home is up, gives them back.
+     */
+    private static void freeHugeArt() {
+        Thread free = new Thread(() -> {
+            SystemClock.sleep(3000);
+            Runtime.getRuntime().gc();
+        }, "FreeArtwork");
+        free.setPriority(Thread.MIN_PRIORITY);
+        free.start();
+    }
+
+    /** The largest a banner is ever drawn, against its tile: the focus zoom times the banner's own (see Holder). */
+    private static final float BANNER_ZOOM = 1.12f * 1.035f;
+
+    /**
+     * The size to keep a banner at, or null to keep it as it is: an app may ship one several times its tile's size
+     * (1280x720 is 3.6 MB, held once for the app and once more by the GPU, which then reads all of it every frame).
+     * Never smaller than the largest it is drawn, cropped to fill the tile.
+     */
+    static int[] bannerFit(int width, int height, float density) {
+        if (width <= 0 || height <= 0) return null;   // a colour or a shape
+        float needW = DESIGN_W_DP * density * BANNER_ZOOM, needH = DESIGN_H_DP * density * BANNER_ZOOM;
+        float scale = Math.max(needW / width, needH / height);
+        if (scale > 0.8f) return null;
+        return new int[]{(int) Math.ceil(width * scale), (int) Math.ceil(height * scale)};
+    }
+
+    private Drawable fitted(Drawable banner) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        Bitmap bitmap;
+        int[] size;
+        if (banner instanceof BitmapDrawable) {
+            bitmap = ((BitmapDrawable) banner).getBitmap();
+            if (bitmap == null || bitmap.getConfig() == Bitmap.Config.HARDWARE) return banner;
+            size = bannerFit(bitmap.getWidth(), bitmap.getHeight(), density);
+            if (size == null) return banner;
+        } else if (banner instanceof LayerDrawable) {
+            // Pictures in layers: one app's is 3750x2186, 33 MB, and as much again for the GPU.
+            int width = banner.getIntrinsicWidth(), height = banner.getIntrinsicHeight();
+            size = bannerFit(width, height, density);
+            if (size == null) return banner;
+            int times = 1;
+            while (times < 4 && size[0] * times * 2 < width) times *= 2;   // drawn larger, then halved below
+            bitmap = Bitmap.createBitmap(size[0] * times, size[1] * times, Bitmap.Config.ARGB_8888);
+            banner.setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            banner.draw(new Canvas(bitmap));
+            hugeArt = true;
+        } else {
+            return banner;
+        }
+        // Halved first while it is more than twice too big: one bilinear step skips pixels and leaves thin lettering rough.
+        while (bitmap.getWidth() >= size[0] * 2 && bitmap.getHeight() >= size[1] * 2) {
+            bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.getWidth() / 2, bitmap.getHeight() / 2, true);
+        }
+        return new BitmapDrawable(ctx.getResources(), Bitmap.createScaledBitmap(bitmap, size[0], size[1], true));
+    }
+
+    /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */
+    private Drawable iconBanner(Drawable icon) {
+        int w = 320, h = 180, side = 104;
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        canvas.drawColor(0xFF15202B);
+        icon.setBounds((w - side) / 2, (h - side) / 2, (w + side) / 2, (h + side) / 2);
+        icon.draw(canvas);
+        return new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bmp);
     }
 
     /** A banner_* drawable bundled with the launcher, or null for none or a name that is not one. */
@@ -436,11 +525,22 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             iconLp.width = iconLp.height = Math.round(h * ICON_SHARE);
             iconLp.bottomMargin = 0;
             icon.setLayoutParams(iconLp);
+        } else if (h < Math.round(DESIGN_H_DP * density)) {
+            // Shrunk tiles (e.g. 5 or 6 columns): scale icon and bottom margin proportionally with tile height so the label does not overlap the icon.
+            View icon = v.findViewById(R.id.icon);
+            FrameLayout.LayoutParams iconLp = (FrameLayout.LayoutParams) icon.getLayoutParams();
+            float scale = (float) h / (DESIGN_H_DP * density);
+            iconLp.width = iconLp.height = Math.round(48f * density * scale);
+            iconLp.bottomMargin = Math.round(14f * density * scale);
+            icon.setLayoutParams(iconLp);
+            View label = v.findViewById(R.id.label);
+            label.setPadding(label.getPaddingLeft(), label.getPaddingTop(), label.getPaddingRight(), Math.round(4f * density));
         }
         return new Holder(v, listener, animations, advancedEffects, reducedMotion, restNameAlpha, focusOvershoot);
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         if (isLibraryAt(position)) return;
         Holder h = (Holder) holder;
@@ -461,7 +561,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.name.setText(e.name);
         // The dock has no labels, unless always_show_names asks for them (DockDecoration then makes room in the band).
         // In a single row every tile is the dock's kind: the big title above names it.
-        boolean dockKind = dockRow && (singleRow || position < dockSize);
+        boolean dockKind = DockSlots.inDockRow(dockRow, singleRow, position, dockSize);
+        h.inDock = dockKind;
         // An ordinary tile prints its own name inside the card (the label under the icon, or its banner artwork),
         // so the name under it would only repeat it. A uniform_tiles card hides that label, and a module card's
         // caption has no other place: those, and always_show_names, keep the name line.
@@ -471,7 +572,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.name.setAlpha(focused && h.nameOnFocus ? 1f : restNameAlpha);
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
         h.card.setScaleY(focused && animations ? focusScale() : 1f);
-        h.card.setTranslationY(focused && advancedEffects ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
+        h.card.setTranslationY(focused && advancedEffects && !dockKind ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
         h.card.setTranslationZ(focused && advancedEffects ? 8f * ctx.getResources().getDisplayMetrics().density : 0f);
         h.banner.setScaleX(focused && advancedEffects ? 1.035f : 1f);
         h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
@@ -483,6 +584,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             h.card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop));
         }
         if (e.banner != null) {
+            h.icon.setImageDrawable(null);
             h.banner.setImageDrawable(e.banner);
             h.banner.setVisibility(View.VISIBLE);
             h.icon.setVisibility(View.GONE);
@@ -514,6 +616,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     /** Opens the tile's activity by explicit component, with no extras: a card can name nothing else. */
+    @SuppressWarnings("deprecation")
     private void launch(Entry e) {
         if (e.kind == Entry.HOME_SETTINGS) {
             ctx.startActivity(new Intent(ctx, HomeSettingsActivity.class)
@@ -527,10 +630,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         // already running resumes instead of restarting; only phone apps added from the library use plain MAIN.
         if (leanbackPackages.contains(e.pkg)) i.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         String action = launchActions.get(e.pkg);
+        if (action == null && AMAZON_STORE.equals(e.pkg)) action = AMAZON_STORE_ACTION;
+        String inputId = LaunchActions.inputId(action);
+        if (inputId != null) {
+            listener.onOpenInput(inputId);
+            return;
+        }
         if (action != null) {
             // NEW_TASK only: with RESET_TASK_IF_NEEDED, Android just brings a running task of the app to the front
             // ("Activity not started"), so the screen never opens while the app is up, e.g. MagentaTV's boot-time task.
-            Intent byAction = new Intent(action).setPackage(e.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent byAction = LaunchActions.intent(e.pkg, action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (ctx.getPackageManager().resolveActivity(byAction, 0) != null) i = byAction;
         }
         try {
@@ -690,6 +799,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         float[] weight = new float[12];
         float[][] sum = new float[12][3];
         float[] hsv = new float[3];
+        float totalWeight = 0;
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
                 int p = bmp.getPixel(x, y);
@@ -699,15 +809,20 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 int bin = (int) (hsv[0] / 30f) % 12;
                 float w = hsv[1] * hsv[2];
                 weight[bin] += w;
+                totalWeight += w;
                 sum[bin][0] += Color.red(p) * w;
                 sum[bin][1] += Color.green(p) * w;
                 sum[bin][2] += Color.blue(p) * w;
             }
         }
         bmp.recycle();
+        if (totalWeight < n * n * 0.03f) return 0xFF6E6E73;   // a monochrome icon, like a grey gear
         int best = 0;
         for (int i = 1; i < 12; i++) if (weight[i] > weight[best]) best = i;
-        if (weight[best] < n * n * 0.03f) return 0xFF6E6E73;   // a monochrome icon, like a grey gear
+        if (weight[best] < n * n * 0.03f) {
+            // Multicolored icon without a single dominant hue: pick its most vivid colour
+            return vividColor(live);
+        }
         float w = weight[best];
         return Color.rgb((int) (sum[best][0] / w), (int) (sum[best][1] / w), (int) (sum[best][2] / w));
     }
@@ -746,10 +861,20 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         d.setBounds(saved);
         // Just inside a rounded square's corners; one side may go a step further in, past a corner badge.
         // An icon padded on both sides is a small plate in the middle, which no fill would meet.
-        int a = plateColor(bmp, 7, n), b = plateColor(bmp, n - 8, n);
         int topRow = 7, bottomRow = n - 8;
-        if (a == 0 && b != 0) a = plateColor(bmp, topRow = 10, n);
-        else if (b == 0 && a != 0) b = plateColor(bmp, bottomRow = n - 11, n);
+        int a = plateColor(bmp, topRow, n), b = plateColor(bmp, bottomRow, n);
+        if (a == 0) {
+            for (int r : new int[]{5, 6, 4, 10}) {
+                int c = plateColor(bmp, r, n);
+                if (c != 0) { a = c; topRow = r; break; }
+            }
+        }
+        if (b == 0) {
+            for (int r : new int[]{n - 6, n - 7, n - 5, n - 11}) {
+                int c = plateColor(bmp, r, n);
+                if (c != 0) { b = c; bottomRow = r; break; }
+            }
+        }
         bmp.recycle();
         if (a == 0 || b == 0) return null;
         // The sampled rows sit at these heights of the tile; extend the line through them to its edges. A row
@@ -815,12 +940,22 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return Math.max(0, Math.min(255, Math.round(v)));
     }
 
+    /** Vividness score for one pixel: saturation × brightness, in [0, 1]. Package-private for tests. */
+    static float vividScore(int argb) {
+        int pr = (argb >> 16) & 0xFF, pg = (argb >> 8) & 0xFF, pb = argb & 0xFF;
+        int max = Math.max(pr, Math.max(pg, pb));
+        int min = Math.min(pr, Math.min(pg, pb));
+        float sat = max == 0 ? 0f : (max - min) / (float) max;
+        float val = max / 255f;
+        return sat * Math.min(1f, val * 1.4f);
+    }
+
     private static int vividColor(Drawable live) {
         if (live == null) return 0xFF444444;
         // Draw a private copy: changing the bounds of the drawable an ImageView shows would blank the tile.
         Drawable d = live.getConstantState() != null ? live.getConstantState().newDrawable().mutate() : live;
         Rect saved = new Rect(d.getBounds());
-        int n = 12;
+        int n = 32;
         Bitmap bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         d.setBounds(0, 0, n, n);
@@ -838,11 +973,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             r += pr;
             g += pg;
             b += pb;
-            int max = Math.max(pr, Math.max(pg, pb));
-            int min = Math.min(pr, Math.min(pg, pb));
-            float sat = max == 0 ? 0f : (max - min) / (float) max;
-            float val = max / 255f;
-            float score = sat * Math.min(1f, val * 1.4f);   // saturated and not too dark
+            float score = vividScore(p);
             if (score > bestScore) {
                 bestScore = score;
                 best = p;
@@ -881,6 +1012,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         /** Whether this tile's name line may fade in on focus; a tile that prints its name inside keeps it hidden. */
         boolean nameOnFocus;
         final boolean overshoot;
+        /** A dock tile: it grows in place without advanced_effects' lift, which reads as off-centre in the band (#2135). */
+        boolean inDock;
 
         Holder(View v, TileListener listener, boolean animations, boolean advancedEffects,
                boolean reducedMotion, float restNameAlpha, boolean overshoot) {
@@ -934,7 +1067,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     // A short zoom with no hardware layer: building a layer for so short an animation costs more
                     // frames than it saves. The name just appears instead of fading.
                     view.animate().scaleX(s).scaleY(s)
-                            .translationY(focused && advancedEffects ? -4f * density : 0f)
+                            .translationY(focused && advancedEffects && !inDock ? -4f * density : 0f)
                             .translationZ(focused && advancedEffects ? 8f * density : 0f)
                             .setDuration(focused ? Motion.REDUCED_MS : 60)
                             .setInterpolator(new DecelerateInterpolator())
@@ -946,7 +1079,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     if (focused) name.setTranslationY(density * 4f);
                 } else {
                     view.animate().scaleX(s).scaleY(s)
-                            .translationY(focused && advancedEffects ? -4f * density : 0f)
+                            .translationY(focused && advancedEffects && !inDock ? -4f * density : 0f)
                             .translationZ(focused && advancedEffects ? 8f * density : 0f)
                             .setDuration(advancedEffects ? (focused ? 220 : 170) : (focused ? 260 : 180))
                             .setInterpolator(focused && !overshoot ? new DecelerateInterpolator(1.5f)
