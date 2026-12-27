@@ -91,6 +91,8 @@
     <string name="library_add_home">Toevoegen aan Home</string>
     <string name="library_remove_shortcut">Verwijderen van Home</string>
     <string name="library_open">Openen</string>
+    <string name="library_show_name">Naam tonen</string>
+    <string name="library_hide_name">Naam verbergen</string>
     <string name="library_app_info">App-info</string>
     <string name="library_save_failed">Kon de snelkoppeling niet opslaan</string>
     <string name="library_recent">Nieuw · Toevoegen aan Home</string>

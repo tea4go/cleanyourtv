@@ -58,6 +58,8 @@
     <string name="library_add_home">添加到主屏幕</string>
     <string name="library_remove_shortcut">从主屏幕移除</string>
     <string name="library_open">打开</string>
+    <string name="library_show_name">显示名称</string>
+    <string name="library_hide_name">不显示名称</string>
     <string name="library_app_info">应用信息</string>
     <string name="library_save_failed">无法保存快捷方式</string>
     <string name="library_recent">新安装 · 添加到主屏幕</string>

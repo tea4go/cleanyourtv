@@ -93,6 +93,8 @@
     <string name="library_add_home">Přidat na domovskou obrazovku</string>
     <string name="library_remove_shortcut">Odebrat z domovské obrazovky</string>
     <string name="library_open">Otevřít</string>
+    <string name="library_show_name">Zobrazit název</string>
+    <string name="library_hide_name">Skrýt název</string>
     <string name="library_app_info">Informace o aplikaci</string>
     <string name="library_save_failed">Zástupce se nepodařilo uložit</string>
     <string name="library_recent">Nová · Přidat na domovskou obrazovku</string>

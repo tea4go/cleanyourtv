@@ -56,6 +56,8 @@
     <string name="library_add_home">เพิ่มในหน้าหลัก</string>
     <string name="library_remove_shortcut">นำออกจากหน้าหลัก</string>
     <string name="library_open">เปิด</string>
+    <string name="library_show_name">แสดงชื่อ</string>
+    <string name="library_hide_name">ซ่อนชื่อ</string>
     <string name="library_app_info">ข้อมูลแอป</string>
     <string name="library_save_failed">บันทึกทางลัดไม่สำเร็จ</string>
     <string name="library_recent">ใหม่ · เพิ่มในหน้าหลัก</string>

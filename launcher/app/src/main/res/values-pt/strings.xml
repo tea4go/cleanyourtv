@@ -66,6 +66,8 @@
     <string name="library_add_home">Adicionar à tela inicial</string>
     <string name="library_remove_shortcut">Remover da tela inicial</string>
     <string name="library_open">Abrir</string>
+    <string name="library_show_name">Mostrar nome</string>
+    <string name="library_hide_name">Ocultar nome</string>
     <string name="library_app_info">Informações do app</string>
     <string name="library_save_failed">Não foi possível salvar o atalho</string>
     <string name="library_recent">Novo · Adicionar à tela inicial</string>

@@ -81,6 +81,8 @@
     <string name="library_add_home">Lisää kotinäkymään</string>
     <string name="library_remove_shortcut">Poista kotinäkymästä</string>
     <string name="library_open">Avaa</string>
+    <string name="library_show_name">Näytä nimi</string>
+    <string name="library_hide_name">Piilota nimi</string>
     <string name="library_app_info">Sovelluksen tiedot</string>
     <string name="library_save_failed">Pikakuvaketta ei voitu tallentaa</string>
     <string name="library_recent">Uusi · Lisää kotinäkymään</string>

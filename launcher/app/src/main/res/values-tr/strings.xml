@@ -81,6 +81,8 @@
     <string name="library_add_home">Ana ekrana ekle</string>
     <string name="library_remove_shortcut">Ana ekrandan kaldır</string>
     <string name="library_open">Aç</string>
+    <string name="library_show_name">Adı göster</string>
+    <string name="library_hide_name">Adı gizle</string>
     <string name="library_app_info">Uygulama bilgileri</string>
     <string name="library_save_failed">Kısayol kaydedilemedi</string>
     <string name="library_recent">Yeni · Ana ekrana ekle</string>

@@ -90,6 +90,8 @@
     <string name="library_add_home">Tambah ke Beranda</string>
     <string name="library_remove_shortcut">Hapus dari Beranda</string>
     <string name="library_open">Buka</string>
+    <string name="library_show_name">Tampilkan nama</string>
+    <string name="library_hide_name">Sembunyikan nama</string>
     <string name="library_app_info">Info aplikasi</string>
     <string name="library_save_failed">Tidak dapat menyimpan pintasan</string>
     <string name="library_recent">Baru · Tambah ke Beranda</string>

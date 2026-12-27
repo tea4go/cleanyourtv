@@ -81,6 +81,8 @@
     <string name="library_add_home">إضافة إلى الرئيسية</string>
     <string name="library_remove_shortcut">إزالة من الرئيسية</string>
     <string name="library_open">فتح</string>
+    <string name="library_show_name">إظهار الاسم</string>
+    <string name="library_hide_name">إخفاء الاسم</string>
     <string name="library_app_info">معلومات التطبيق</string>
     <string name="library_save_failed">تعذر حفظ الاختصار</string>
     <string name="library_recent">جديد · إضافة إلى الرئيسية</string>

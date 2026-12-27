@@ -86,6 +86,8 @@
     <string name="library_add_home">হোমে যোগ করুন</string>
     <string name="library_remove_shortcut">হোম থেকে সরান</string>
     <string name="library_open">খুলুন</string>
+    <string name="library_show_name">নাম দেখান</string>
+    <string name="library_hide_name">নাম লুকান</string>
     <string name="library_app_info">অ্যাপের তথ্য</string>
     <string name="library_save_failed">শর্টকাটটি সেভ করা যায়নি</string>
     <string name="library_recent">নতুন · হোমে যোগ করুন</string>

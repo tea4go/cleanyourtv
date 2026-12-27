@@ -116,6 +116,16 @@ public class LibraryAppsTest {
         }
     }
 
+    @Test public void bannerNameChoicesRoundTripAndHidingTheNameDropsTheChoice() {
+        Set<String> shown = LibraryApps.change(Collections.emptySet(), "com.example.banner", true);
+        assertTrue(LibraryApps.decode(LibraryApps.encode(shown)).contains("com.example.banner"));
+        Set<String> hidden = LibraryApps.change(shown, "com.example.banner", false);
+        assertFalse(hidden.contains("com.example.banner"));
+        assertTrue(shown.contains("com.example.banner"));
+        // The choice is separate from the shortcut sets: it never makes an app visible on Home by itself.
+        assertFalse(LibraryApps.visible(false, false, false));
+    }
+
     @Test public void aFullListAllowsRemovalAndAnExistingChoiceButNotAnotherApp() {
         Set<String> apps = new HashSet<>();
         for (int i = 0; i < LibraryApps.MAX_ADDED; i++) apps.add("com.example.app" + i);

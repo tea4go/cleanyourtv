@@ -91,6 +91,8 @@
     <string name="library_add_home">Bosh ekranga qoʻshish</string>
     <string name="library_remove_shortcut">Bosh ekrandan olib tashlash</string>
     <string name="library_open">Ochish</string>
+    <string name="library_show_name">Nomni koʻrsatish</string>
+    <string name="library_hide_name">Nomni yashirish</string>
     <string name="library_app_info">Ilova haqida</string>
     <string name="library_save_failed">Yorliq saqlanmadi</string>
     <string name="library_recent">Yangi · Bosh ekranga qoʻshish</string>
