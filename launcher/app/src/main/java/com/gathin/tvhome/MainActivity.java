@@ -118,6 +118,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Idle time on Home before ClockActivity; 0 is off (config.xml, home_idle_clock_minutes). */
     private long idleClockMs;
     private final Runnable showIdleClock = () -> startActivity(new Intent(this, ClockActivity.class));
+    /** Idle time on Home before the TV's own screensaver; 0 is off (config.xml, home_idle_screensaver_minutes). */
+    private long idleScreensaverMs;
+    private String idleScreensaverAction, idleScreensaverCategory;
+    private final Runnable showIdleScreensaver = () -> startIdleScreensaver();
     private String liveTvAction;
     private String liveTvInputId;
     /** The app library is on (config.xml, app_library): only then can the tile menu take an app off Home. */
@@ -430,6 +434,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         festive = festival.active(LocalDate.now());
         liveTvPkg = cfg.liveTvPackage;
         idleClockMs = cfg.homeIdleClockMinutes * MINUTE_MS;
+        idleScreensaverAction = cfg.homeIdleScreensaverAction;
+        idleScreensaverCategory = cfg.homeIdleScreensaverCategory;
+        idleScreensaverMs = IdleScreensaver.delayMs(cfg.homeIdleScreensaverMinutes, idleScreensaverAction);
         bootToLiveTv = cfg.bootToLiveTv;
         openOnStartChoice = cfg.openOnStartChoice;
         liveTvAction = cfg.liveTvAction;
@@ -1139,7 +1146,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
     }
 
-    /** Any key on Home restarts the countdown to the idle clock. */
+    /** Any key on Home restarts the countdown to the idle screensavers. */
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
@@ -1149,12 +1156,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void restartIdleClock() {
         root.removeCallbacks(showIdleClock);
         if (idleClockMs > 0) root.postDelayed(showIdleClock, idleClockMs);
+        root.removeCallbacks(showIdleScreensaver);
+        if (idleScreensaverMs > 0) root.postDelayed(showIdleScreensaver, idleScreensaverMs);
+    }
+
+    private void startIdleScreensaver() {
+        Intent intent = new Intent(idleScreensaverAction);
+        if (!idleScreensaverCategory.isEmpty()) intent.addCategory(idleScreensaverCategory);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            // Nothing on this TV answers the action: stay on Home.
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         root.removeCallbacks(showIdleClock);
+        root.removeCallbacks(showIdleScreensaver);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
         stopAmbientAnimation();

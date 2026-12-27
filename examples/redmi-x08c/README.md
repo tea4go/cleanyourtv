@@ -37,7 +37,7 @@ tools/theme.sh examples/redmi-x08c
   gallery, settings and ADB Wi-Fi.
 - `hidden_apps` - the stock MicoLauncher and the unused TV/gallery apps stay out of the grid.
 - `home_idle_screensaver_*` - after one idle minute Home starts the system lock screen
-  (`com.xiaomi.mico.screensaver.lock`); a launcher build that reads these keys is needed.
+  (`com.xiaomi.mico.screensaver.lock`).
 
 ## Undo
 
