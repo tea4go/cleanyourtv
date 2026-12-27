@@ -7,7 +7,7 @@ tuner. The Clean Your TV launcher replaces the stock Dangbei Home.
 | File | What it is |
 |---|---|
 | `debloat.txt` | The 10 packages that were disabled, grouped and commented |
-| `config.json` | Inputs panel, app library and its seeded apps |
+| `config.json` | Inputs panel, app library (press toggles Home) and its seeded apps |
 | `README.md` | this page |
 
 ## Apply
