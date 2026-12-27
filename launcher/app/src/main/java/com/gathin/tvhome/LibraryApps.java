@@ -22,18 +22,24 @@ final class LibraryApps {
     static final int MAX_ADDED = 128;
     private static final long RECENT_MS = 7L * 24 * 60 * 60 * 1000;
     private static final int MAX_BYTES = MAX_ADDED * 256;
+    private static final String ADDED_FILE = "library_apps.txt";
+    private static final String REMOVED_FILE = "library_home_removed.txt";
+    private static final String BANNER_NAMES_FILE = "library_banner_names.txt";
 
     private LibraryApps() { }
 
-    private static AtomicFile store(Context context, boolean removed) {
-        return new AtomicFile(new File(context.getFilesDir(), removed ? "library_home_removed.txt" : "library_apps.txt"));
+    private static AtomicFile store(Context context, String name) {
+        return new AtomicFile(new File(context.getFilesDir(), name));
     }
 
     static Set<String> load(Context context) {
-        return read(store(context, false));
+        return read(store(context, ADDED_FILE));
     }
 
-    static Set<String> loadRemoved(Context context) { return read(store(context, true)); }
+    static Set<String> loadRemoved(Context context) { return read(store(context, REMOVED_FILE)); }
+
+    /** Packages whose banner tile was added from the library with its name shown. */
+    static Set<String> loadBannerNames(Context context) { return read(store(context, BANNER_NAMES_FILE)); }
 
     private static Set<String> read(AtomicFile file) {
         try { return readStrict(file); }
@@ -61,21 +67,32 @@ final class LibraryApps {
     static boolean save(Context context, String pkg, boolean onHome) {
         Set<String> additions, removed;
         try {
-            additions = readStrict(store(context, false));
-            removed = readStrict(store(context, true));
+            additions = readStrict(store(context, ADDED_FILE));
+            removed = readStrict(store(context, REMOVED_FILE));
         } catch (IOException | RuntimeException e) {
             // Never replace unreadable owner choices with an empty list on the next edit.
             Log.w("TvHome.Library", "Keeping unreadable shortcut choices unchanged", e);
             return false;
         }
         if (onHome) {
-            if (!write(store(context, false), additions, pkg, true)) return false;
-            return !removed.contains(pkg) || write(store(context, true), removed, pkg, false);
+            if (!write(store(context, ADDED_FILE), additions, pkg, true)) return false;
+            return !removed.contains(pkg) || write(store(context, REMOVED_FILE), removed, pkg, false);
         }
         // The removal takes precedence over theme defaults and any previous explicit addition.
-        if (!write(store(context, true), removed, pkg, true)) return false;
-        if (additions.contains(pkg)) write(store(context, false), additions, pkg, false);
+        if (!write(store(context, REMOVED_FILE), removed, pkg, true)) return false;
+        if (additions.contains(pkg)) write(store(context, ADDED_FILE), additions, pkg, false);
         return true;
+    }
+
+    static boolean saveBannerName(Context context, String pkg, boolean show) {
+        try {
+            Set<String> names = readStrict(store(context, BANNER_NAMES_FILE));
+            if (names.contains(pkg) == show) return true;
+            return write(store(context, BANNER_NAMES_FILE), names, pkg, show);
+        } catch (IOException | RuntimeException e) {
+            Log.w("TvHome.Library", "Keeping unreadable banner name choices unchanged", e);
+            return false;
+        }
     }
 
     private static boolean write(AtomicFile file, Set<String> saved, String pkg, boolean added) {

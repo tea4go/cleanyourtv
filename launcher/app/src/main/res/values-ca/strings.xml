@@ -54,6 +54,8 @@
     <string name="library_add_home">Afegeix a l’inici</string>
     <string name="library_remove_shortcut">Elimina de l’inici</string>
     <string name="library_open">Obre</string>
+    <string name="library_show_name">Mostra el nom</string>
+    <string name="library_hide_name">Amaga el nom</string>
     <string name="library_app_info">Informació de l’aplicació</string>
     <string name="library_save_failed">No s’ha pogut desar la drecera</string>
     <string name="library_recent">Nova · Afegeix a l’inici</string>

@@ -56,6 +56,8 @@
     <string name="library_add_home">Añadir a Inicio</string>
     <string name="library_remove_shortcut">Quitar de Inicio</string>
     <string name="library_open">Abrir</string>
+    <string name="library_show_name">Mostrar nombre</string>
+    <string name="library_hide_name">Ocultar nombre</string>
     <string name="library_app_info">Información de la aplicación</string>
     <string name="library_save_failed">No se pudo guardar el acceso directo</string>
     <string name="library_recent">Nueva · Añadir a Inicio</string>

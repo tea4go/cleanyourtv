@@ -81,6 +81,8 @@
     <string name="library_add_home">Ajouter à l’accueil</string>
     <string name="library_remove_shortcut">Retirer de l’accueil</string>
     <string name="library_open">Ouvrir</string>
+    <string name="library_show_name">Afficher le nom</string>
+    <string name="library_hide_name">Masquer le nom</string>
     <string name="library_app_info">Infos sur l’application</string>
     <string name="library_save_failed">Impossible d’enregistrer le raccourci</string>
     <string name="library_recent">Nouvelle · Ajouter à l’accueil</string>

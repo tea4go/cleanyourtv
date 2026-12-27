@@ -62,6 +62,8 @@
     <string name="library_add_home">Dodaj na početni ekran</string>
     <string name="library_remove_shortcut">Ukloni sa početnog ekrana</string>
     <string name="library_open">Otvori</string>
+    <string name="library_show_name">Prikaži naziv</string>
+    <string name="library_hide_name">Sakrij naziv</string>
     <string name="library_app_info">Informacije o aplikaciji</string>
     <string name="library_save_failed">Prečica nije sačuvana</string>
     <string name="library_recent">Novo · Dodaj na početni ekran</string>

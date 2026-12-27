@@ -107,6 +107,8 @@
     <string name="library_add_home">Додати на головний екран</string>
     <string name="library_remove_shortcut">Прибрати з головного екрана</string>
     <string name="library_open">Відкрити</string>
+    <string name="library_show_name">Показати назву</string>
+    <string name="library_hide_name">Приховати назву</string>
     <string name="library_app_info">Про застосунок</string>
     <string name="library_save_failed">Не вдалося зберегти ярлик</string>
     <string name="library_recent">Новий · Додати на головний екран</string>

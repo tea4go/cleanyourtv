@@ -434,8 +434,10 @@ final class AppLibraryDialog {
         });
     }
 
-    private void changeHome(ResolveInfo app, boolean add) {
-        if (!LibraryApps.save(activity, app.activityInfo.packageName, add)) {
+    private void changeHome(ResolveInfo app, boolean add, boolean showBannerName) {
+        String pkg = app.activityInfo.packageName;
+        if (!LibraryApps.save(activity, pkg, add)
+                || (add && !LibraryApps.saveBannerName(activity, pkg, showBannerName))) {
             Toast.makeText(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
@@ -503,6 +505,28 @@ final class AppLibraryDialog {
         }
     }
 
+    /** Adds or removes the app; a banner tile asks first whether its name should show. */
+    private void toggleHome(ResolveInfo app, View anchor) {
+        if (onHome.test(app.activityInfo.packageName)) {
+            changeHome(app, false, false);
+        } else if (AppAdapter.hasBanner(activity, activity.getPackageManager(), app)) {
+            askBannerName(app, anchor);
+        } else {
+            changeHome(app, true, false);
+        }
+    }
+
+    private void askBannerName(ResolveInfo app, View anchor) {
+        dismissActions();
+        selectedPackage = app.activityInfo.packageName;
+        if (spring != null) spring.cancel();
+        View menuPanel = activity.getLayoutInflater().inflate(R.layout.popup_inputs, panel, false);
+        LinearLayout rows = menuPanel.findViewById(R.id.rows);
+        addAction(rows, R.string.library_show_name, () -> changeHome(app, true, true));
+        addAction(rows, R.string.library_hide_name, () -> changeHome(app, true, false));
+        showActionPopup(menuPanel, rows, anchor);
+    }
+
     private void showActions(ResolveInfo app, View anchor) {
         dismissActions();
         selectedPackage = app.activityInfo.packageName;
@@ -510,6 +534,23 @@ final class AppLibraryDialog {
         if (spring != null) spring.cancel();
         View menuPanel = activity.getLayoutInflater().inflate(R.layout.popup_inputs, panel, false);
         LinearLayout rows = menuPanel.findViewById(R.id.rows);
+        addAction(rows, R.string.library_open, () -> open(app));
+        boolean home = onHome.test(pkg);
+        addAction(rows, home ? R.string.library_remove_shortcut : R.string.library_add_home,
+                () -> toggleHome(app, anchor));
+        Intent info = SystemSettings.appInfo(activity, pkg);
+        if (info != null) addAction(rows, R.string.library_app_info, () -> {
+            close();
+            try {
+                activity.startActivity(info);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
+            }
+        });
+        showActionPopup(menuPanel, rows, anchor);
+    }
+
+    private void showActionPopup(View menuPanel, LinearLayout rows, View anchor) {
         PopupWindow menu = new PopupWindow(menuPanel, dp(220), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         actionPopup = menu;
         menu.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -519,19 +560,6 @@ final class AppLibraryDialog {
         menu.setOnDismissListener(() -> {
             if (actionPopup == menu) actionPopup = null;
             restoreCardFocus();
-        });
-        addAction(rows, R.string.library_open, () -> open(app));
-        boolean home = onHome.test(pkg);
-        addAction(rows, home ? R.string.library_remove_shortcut : R.string.library_add_home,
-                () -> changeHome(app, !home));
-        Intent info = SystemSettings.appInfo(activity, pkg);
-        if (info != null) addAction(rows, R.string.library_app_info, () -> {
-            close();
-            try {
-                activity.startActivity(info);
-            } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
-            }
         });
         int menuWidth = dp(220);
         for (int i = 0; i < rows.getChildCount(); i++) {
@@ -646,9 +674,9 @@ final class AppLibraryDialog {
             else check.setBackground(surface(0xFF70D9A0, 8));
             check.setVisibility(home || recent ? View.VISIBLE : View.GONE);
             holder.itemView.setOnClickListener(v -> {
-                if (selectionMode) changeHome(app, !onHome.test(pkg));
+                if (selectionMode) toggleHome(app, v);
                 else if (onHome.test(pkg)) open(app);
-                else changeHome(app, true);
+                else toggleHome(app, v);
             });
             holder.itemView.setOnLongClickListener(selectionMode ? null : v -> { showActions(app, v); return true; });
             holder.itemView.setOnFocusChangeListener((v, focused) -> {

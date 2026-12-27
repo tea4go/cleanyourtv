@@ -58,6 +58,8 @@
     <string name="library_add_home">Zum Startbildschirm</string>
     <string name="library_remove_shortcut">Vom Startbildschirm entfernen</string>
     <string name="library_open">Öffnen</string>
+    <string name="library_show_name">Namen anzeigen</string>
+    <string name="library_hide_name">Namen ausblenden</string>
     <string name="library_app_info">App-Info</string>
     <string name="library_save_failed">Verknüpfung konnte nicht gespeichert werden</string>
     <string name="library_recent">Neu · Zum Startbildschirm</string>
