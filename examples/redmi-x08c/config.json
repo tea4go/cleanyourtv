@@ -3,6 +3,7 @@
   "mico_gesture_home": true,
   "library_button": true,
   "app_library": true,
+  "app_library_selection": true,
   "library_apps": [
     "com.xiaomi.mico.ai",
     "com.xiaomi.mico.gallery",

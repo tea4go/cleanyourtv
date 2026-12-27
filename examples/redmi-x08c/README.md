@@ -35,6 +35,8 @@ tools/theme.sh examples/redmi-x08c
 - `mico_gesture_home: true` - bottom-edge swipe up returns to Home.
 - `library_button`, `app_library` and `library_apps` - the app library, seeded with Mico AI,
   gallery, settings and ADB Wi-Fi.
+- `app_library_selection: true` - pressing an app in the library toggles it on Home: an app on
+  Home is removed, a missing one is added back.
 - `hidden_apps` - the stock MicoLauncher and the unused TV/gallery apps stay out of the grid.
 - `home_idle_screensaver_*` - after one idle minute Home starts the system lock screen
   (`com.xiaomi.mico.screensaver.lock`).
