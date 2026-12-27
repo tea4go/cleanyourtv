@@ -1,0 +1,10 @@
+{
+  "source_panel_service": "com.dangbei.leard.settings/com.dangbei.lerad.settings.ui.main.SliceSettingsActivity",
+  "source_panel_action": "com.dangbei.tv.settings.INPUTSOURCE_SETTINGS",
+  "library_button": true,
+  "app_library": true,
+  "library_apps": [
+    "com.dangbei.screencast",
+    "com.tv.filemanager.os"
+  ]
+}
