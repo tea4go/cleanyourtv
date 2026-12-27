@@ -1,0 +1,31 @@
+# Redmi XiaoAi touch screen speaker 8 (X08C, mi_x08c, XiaoAiTongXue, XiaoMi, MediaTek MT8167),
+# China, Android 9 (API 28)
+# Build mi_x08c-userdebug 9 PPR1.180610.011 627 dev-keys. 1280x800 touch screen, no remote, no
+# navigation bar, no HDMI or tuner.
+# Stock home: com.xiaomi.micolauncher, replaced by com.gathin.tvhome (set as Home and confirmed
+# on screen first).
+#
+# Apply:   TV_HOST=<speaker ip> tools/disable.sh examples/redmi-x08c/debloat.txt
+# Undo:    TV_HOST=<speaker ip> tools/restore.sh examples/redmi-x08c/debloat.txt com.xiaomi.micolauncher
+# Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
+#
+# A one-day list from December 2026, not a several-day soak.
+# Kept by the owner: voice assistant, Mi account, settings, casting, OTA.
+# The launcher profile is in config.json next to this file: push it with
+# TV_HOST=<speaker ip> tools/theme.sh examples/redmi-x08c once the launcher is Home.
+
+# Store, services and telemetry
+com.xiaomi.mi_connect_service
+com.xiaomi.mico.appstore
+com.xiaomi.mico.visual.algorithm
+com.ktcp.aiagent
+com.miui.hybrid.soundbox
+com.baidu.map.location
+com.xiaoxun.xun
+
+# Debugging/logging services not needed on a speaker
+com.android.traceur
+com.mediatek.mtklogger
+
+# Stock XiaoAi/Mico home (after com.gathin.tvhome is Home and confirmed on screen)
+com.xiaomi.micolauncher

@@ -1,0 +1,20 @@
+{
+  "show_inputs_pill": false,
+  "mico_gesture_home": true,
+  "library_button": true,
+  "app_library": true,
+  "library_apps": [
+    "com.xiaomi.mico.ai",
+    "com.xiaomi.mico.gallery",
+    "com.xiaomi.mico.settings",
+    "com.rair.adbwifi"
+  ],
+  "hidden_apps": [
+    "com.mediatek.wwtv.tvcenter",
+    "com.mitv.gallery",
+    "com.xiaomi.micolauncher"
+  ],
+  "home_idle_screensaver_minutes": 1,
+  "home_idle_screensaver_action": "com.xiaomi.mico.screensaver.lock",
+  "home_idle_screensaver_category": "com.xiaomi.mico.category.LOCKSCREEN"
+}

@@ -1,0 +1,37 @@
+# Dangbei DBB3 (model_number B3432, galilei, Droidlogic), China market, Android 9 (API 28)
+# Build galilei-user 9 PPR1.180610.011 20221107 release-keys.
+# Stock home: com.dangbei.leard.leradlauncher, replaced by com.gathin.tvhome (set as Home and
+# confirmed on screen first).
+#
+# Apply:   TV_HOST=<box ip> tools/disable.sh examples/dangbei-dbb3/debloat.txt
+# Undo:    TV_HOST=<box ip> tools/restore.sh examples/dangbei-dbb3/debloat.txt com.dangbei.leard.leradlauncher
+# Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
+#
+# Kept by the owner: Dangbei market/cast/assistant/files, Tencent Video, CIBN Youku, Bilibili TV,
+# Flix, phone link, OTA, launcher and remote services.
+# Leave com.dangbei.dbdownloadrefs alone: it is a /system/priv-app whose provider
+# com.dangbei.dangbeiref.data is read by system_server SystemUtilsManagerService; disabling it
+# caused a system_server NPE (SystemUtilsManagerService$3.run) right after HOME and restarted
+# the framework.
+# The vendor memory cleaner inside system_server (logcat tag "sgq") force-stops packages missing
+# from its process_protect_list_info table when HOME returns to the desktop; the launcher needs a
+# row in that table or HOME cold-starts it (see README.md in this folder).
+# Tested in October 2026.
+
+# Ads, content recommendations and projector leftovers
+cn.miguvideo.migutvsdk
+com.dangbei.health.fitness.os
+com.dangbei.leard.smarthome
+com.dangbei.projector.direction.directionapplication
+com.dangbei.messageboard
+
+# Stock Dangbei Home (after com.gathin.tvhome is Home and confirmed on screen)
+com.dangbei.leard.leradlauncher
+
+# Content recommendations and the factory test app (never launched)
+com.dangbei.lerad.videoposter
+com.mitv.tvhome.othertv.dbscos
+com.dangs.factorytest
+
+# Dangbei Music, owner asked to remove it
+com.dangbei.dbmusic.dbos.tab
